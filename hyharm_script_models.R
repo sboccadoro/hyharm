@@ -9,6 +9,7 @@ library(ggpubr)
 library(effects)
 library(patchwork)
 library(robustlmm)
+library(ggpattern)
 #________________________Import data________________________________________________________________________________________________________________________
 
 hyharm <- read_excel("Your path/APIM_data_real.xlsx")
@@ -17,7 +18,7 @@ summary(hyharm)
 
 hyharm <- read_excel("Your path/APIM_data_sim.xlsx")
 View(hyharm)
-
+summary(hyharm)
 #________________________Recode variables________________________________________________________________________________________________________________________
 hyharm[hyharm == "T"] <- NA
 hyharm$Pair_id <- factor(hyharm$Pair_id)
@@ -71,7 +72,7 @@ apim_behav1 <- glmer(Actor_outcome ~ Actor_predictor + Reward + Partner_predicto
 apim_behav2 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor + Run
                      + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
 tab_model(apim_behav2)
-summary(apim_behav2)    #simulated
+summary(apim_behav2)    #final sim model
 tab_model(apim_behav2, file = "model_table_behav_sim.doc")
 
 apim_behav3 <- glmer(Actor_outcome ~ Actor_predictor + Partner_predictor*Reward + Run
@@ -83,7 +84,7 @@ apim_behav4 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*
 apim_behav5 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*Reward + Actor_predictor*Run
                      + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
 tab_model(apim_behav5)
-summary(apim_behav5)    #real
+summary(apim_behav5)    #final real model
 tab_model(apim_behav5, file = "model_table_behav_real.doc")
 
 apim_behav6 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*Reward + Partner_predictor*Run
@@ -104,17 +105,14 @@ apim_quest1 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*
 apim_quest2 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*Reward + Actor_predictor*Run 
                + BPAQ.z + SQ.z + SR.z + SP.z*Partner_predictor + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
 summary(apim_quest2)
-tab_model(apim_quest2)
+tab_model(apim_quest2)  #final real quest model
 tab_model(apim_quest2, file = "model_table_quest_real.doc")
-
 
 apim_quest3 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*Reward + Actor_predictor*Run 
                      + BPAQ.z*Partner_predictor + SQ.z + SR.z + SP.z + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
 
 apim_quest4 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*Reward + Actor_predictor*Run 
                + BPAQ.z*Partner_predictor + SQ.z + SR.z + SP.z*Partner_predictor + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
-
-anova(apim_quest1, apim_quest2, apim_quest3, apim_quest4)
 
 apim_quest5 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor*Reward + Actor_predictor*Run 
                 + BPAQ.z + SQ.z*Reward + SR.z  + SP.z + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
@@ -161,7 +159,7 @@ anova(apim_quest2, apim_quest4)
 apim_quest1 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor + Run + BPAQ.z + SQ.z + SR.z + SP.z
                         + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
 summary(apim_quest1)
-tab_model(apim_quest1)
+tab_model(apim_quest1)   #final sim quest model
 tab_model(apim_quest1, file = "model_table_quest_sim.doc")
 
 apim_quest2 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor + Run + BPAQ.z + SQ.z + SR.z + SP.z*Partner_predictor
@@ -172,9 +170,6 @@ apim_quest3 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor 
 
 apim_quest4 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor + Run + BPAQ.z*Partner_predictor + SQ.z + SR.z + SP.z*Partner_predictor
                     + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
-
-anova(apim_quest1, apim_quest2, apim_quest3, apim_quest4)
-
 
 apim_quest5 <- glmer(Actor_outcome ~ Actor_predictor*Reward + Partner_predictor + Run + BPAQ.z + SQ.z*Reward + SR.z + SP.z
                     + (1|Pair_id), data = hyharm, family = binomial, na.action = na.omit, control = glmerControl(optimizer = "bobyqa"))
@@ -230,53 +225,105 @@ emmeans(apim_behav2, pairwise ~ Actor_predictor|Reward, adjust = "tukey", type =
 emmeans(apim_behav2, pairwise ~ Reward|Actor_predictor, adjust = "tukey", type = "response")
 
 emtrends(apim_quest2, pairwise ~ Partner_predictor, var = "SP.z")
-
+emmeans(apim_quest1, pairwise ~ Actor_predictor|Reward, adjust = "tukey", type = "response")
 #___________________________________Plotting_____________________________________________________________________________________
 
 #Plotting interaction Partner_predictor*Reward
 summary(apim_behav5)
-emm <- emmeans(apim_behav5, ~ Partner_predictor*Reward, type = "response")
-emm_df <- as.data.frame(emm)
+emm_reward_partner <- emmeans(apim_behav5, ~ Partner_predictor*Reward, type = "response")
+emm_df <- as.data.frame(emm_reward_partner)
 
-A <- ggplot(emm_df, aes(x = as.factor(Reward), y = prob, group = Partner_predictor, color = Partner_predictor)) +
-            geom_line(linewidth = 1.2) + geom_point(size = 3) + geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL), width = 0.2) +
-            scale_color_manual(values = c("No-provocation" = "blue", "Provocation" = "red")) +  
-            labs(title = "Partner effect x Reward condition on Aggression",
-            x = "Reward", y = "Predicted probability of Aggression", color = "Partner_predictor") +
-            theme_prism() + theme(plot.title = element_text(size = 22, face = "bold"),
-            axis.title = element_text(size = 18), axis.text = element_text(size = 16),
-            legend.position = "top", legend.title = element_text(size = 16), legend.text = element_text(size = 16))
+A <- ggplot(emm_df, aes(x = as.factor(Reward),y = prob, group = Partner_predictor, 
+           color = Partner_predictor,linetype = Partner_predictor)) + geom_line(linewidth = 1.3) + geom_point(size = 3.5) +
+           geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL), width = 0.12, linewidth = 0.8) +
+           scale_color_manual(values = c("No-provocation" = "blue", "Provocation" = "red")) +
+           scale_linetype_manual(values = c("No-provocation" = "solid","Provocation" = "dashed")) +
+           labs(x = "Reward", y = "Probability of Aggression", color = "Partner condition", linetype = "Partner condition") + 
+           theme_prism(base_size = 16) + theme(axis.title = element_text(size = 17,face = "bold"),axis.text = element_text(size = 15,color = "black"),
+                 legend.position = "top",legend.title = element_text(size = 15, face = "bold"),
+                 legend.text = element_text(size = 14),axis.line = element_line(linewidth = 0.8),
+                 panel.border = element_rect(fill = NA,linewidth = 0.8),plot.margin = margin(15, 15, 15, 15)) +
+           annotate("segment",x = 1,xend = 2,y = 0.55,yend = 0.55,linewidth = 0.6) +
+           annotate("segment",x = 1,xend = 1,y = 0.55,yend = 0.52,linewidth = 0.6) +
+           annotate("segment",x = 2,xend = 2,y = 0.55,yend = 0.52,linewidth = 0.6) +
+           annotate("text",x = 1.5,y = 0.56,label = "***",size = 6) +
+           annotate("segment",x = 2,xend = 3,y = 0.90,yend = 0.90,linewidth = 0.6) +
+           annotate("segment",x = 2,xend = 2,y = 0.90,yend = 0.87,linewidth = 0.6) +
+           annotate("segment",x = 3,xend = 3,y = 0.90,yend = 0.87,linewidth = 0.6) +
+           annotate("text",x = 2.5,y = 0.91,label = "***",size = 6) +
+           annotate("segment",x = 1,xend = 3,y = 0.99,yend = 0.99,linewidth = 0.6) +
+           annotate("segment",x = 1,xend = 1,y = 0.99,yend = 0.96,linewidth = 0.6) +
+           annotate("segment",x = 3,xend = 3,y = 0.99,yend = 0.96,linewidth = 0.6) +
+           annotate("text",x = 2,y = 1.00,label = "***",size = 6) +
+           annotate("text",x = 0.89,y = 0.01,label = "*",size = 6) +
+           annotate("text",x = 3.20,y = 0.90,label = "***",size = 6) +
+           coord_cartesian(ylim = c(0, 1))
 plot(A)
 
-#Plotting interaction Actor_predictor*Reward
-summary(apim_behav2)
-emm <- emmeans(apim_behav2, ~ Actor_predictor*Reward, type = "response")
-emm_df <- as.data.frame(emm)
+#Plotting main effect of reward (sim)
 
-B <- ggplot(emm_df, aes(x = as.factor(Reward), y = prob, group = Actor_predictor, color = Actor_predictor)) +
-  geom_line(linewidth = 1.2) + geom_point(linewidth = 3) + geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL), width = 0.2) +
-  scale_color_manual(values = c("Self-harm" = "blue", "Aggression" = "red")) +  
-  labs(title = "Actor effect x Reward condition on Aggression",
-       x = "Reward", y = "Predicted probability of Aggression", color = "Actor_predictor") +
-  theme_prism() + theme(plot.title = element_text(size = 22, face = "bold"),
-                        axis.title = element_text(size = 18), axis.text = element_text(size = 16),
-                        legend.position = "top", legend.title = element_text(size = 16), legend.text = element_text(size = 16))
+emm_reward_sim <- emmeans(apim_behav2, ~ Reward, type = "response")
+emm_df <- as.data.frame(emm_reward_sim)
+
+emm_df$Reward <- factor(emm_df$Reward,levels = c("Self>Other","Equal","Other>Self"))
+
+sig_df <- data.frame(group1 = c("Self>Other","Self>Other","Equal"),
+                     group2 = c("Equal","Other>Self","Other>Self"),
+                     x1 = c(1,1,2),x2 = c(2,3,3),label = c("***","***","***"),
+                     y.position = c(0.88,0.94,0.99))
+
+B <- ggplot(emm_df,aes(x = Reward,y = prob,fill = Reward,pattern = Reward)) +
+            geom_col_pattern(width = 0.42,color = "black",linewidth = 0.8,
+            pattern_fill = "black",pattern_colour = "black",pattern_alpha = 0.25,pattern_density = 0.15,pattern_spacing = 0.06) +
+            geom_errorbar(aes(ymin = asymp.LCL,ymax = asymp.UCL),width = 0.08,linewidth = 0.8) +
+            scale_fill_manual(values = c("Self>Other" = "#8EC9E8","Equal" = "#C7D34A","Other>Self" = "#C44E52")) +
+            scale_pattern_manual(values = c("Self>Other" = "stripe","Equal" = "none","Other>Self" = "pch")) +
+            labs(x = "Reward",y = "Probability of Aggression",fill = "Reward",pattern = "Reward") +
+            coord_cartesian(ylim = c(0,1.06)) + theme_prism(base_size = 16) +
+            theme(axis.title = element_text(size = 17,face = "bold"),axis.text = element_text(size = 15,color = "black"),
+            legend.position = "top",legend.title = element_text(size = 15,face = "bold"),
+            legend.text = element_text(size = 14),axis.line = element_line(linewidth = 0.8),
+            panel.border = element_rect(fill = NA,linewidth = 0.8),plot.margin = margin(15,15,15,15)) +
+            annotate("segment",x = 1.0,xend = 2.0,y = 0.60,yend = 0.60,linewidth = 0.6) +
+            annotate("segment",x = 1.0,xend = 1.0,y = 0.60,yend = 0.57,linewidth = 0.6) +
+            annotate("segment",x = 2.0,xend = 2.0,y = 0.60,yend = 0.57,linewidth = 0.6) +
+            annotate("text",x = 1.5,y = 0.61,label = "***",size = 6) +
+            annotate("segment",x = 2.0,xend = 3.0,y = 1.00,yend = 1.00,linewidth = 0.6) +
+            annotate("segment",x = 2.0,xend = 2.0,y = 1.00,yend = 0.97,linewidth = 0.6) +
+            annotate("segment",x = 3.0,xend = 3.0,y = 1.00,yend = 0.97,linewidth = 0.6) +
+            annotate("text",x = 2.5,y = 1.01,label = "***",size = 6) +
+            annotate("segment",x = 1.0,xend = 3.0,y = 1.05,yend = 1.05,linewidth = 0.6) +
+            annotate("segment",x = 1.0,xend = 1.0,y = 1.05,yend = 1.02,linewidth = 0.6) +
+            annotate("segment",x = 3.0,xend = 3.0,y = 1.05,yend = 1.02,linewidth = 0.6) +
+            annotate("text",x = 2,y = 1.06,label = "***",size = 6)
 plot(B)
 
-
 #Plotting interaction Actor_predictor*Run
-emm_actor_run <- emmeans(apim_behav5, ~ Actor_predictor*Run, type = "response")
-emm_actor_run_df <- as.data.frame(emm_actor_run)
+emm_actor_run <- emmeans(apim_behav5,~ Actor_predictor*Run,type = "response")
+emm_df <- as.data.frame(emm_actor_run)
 
-C <- ggplot(emm_actor_run_df, aes(x = as.factor(Run), y = prob, fill = Actor_predictor)) +
-       geom_bar(stat = "identity", position = position_dodge(width = 0.7), width = 0.7) +
-       geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL), width = 0.2, position = position_dodge(width = 0.7)) +
-       scale_fill_manual(values = c("blue", "red")) +
-       labs(title = "Actor effect x Run on Aggression", x = "Run", y = "Predicted probability of Aggression",
-       fill = "Actor_predictor") +
-       theme_prism() + theme(plot.title = element_text(size = 20, face = "bold"),
-       axis.title = element_text(size = 16), axis.text = element_text(size = 14),
-       legend.position = "top", legend.title = element_text(size = 14), legend.text = element_text(size = 14))
+emm_df$Actor_predictor <- factor(emm_df$Actor_predictor,levels = c("Self-harm", "Aggression"))
+
+C <- ggplot(emm_df,aes(x = as.factor(Run),y = prob,fill = Actor_predictor,pattern = Actor_predictor)) +
+  geom_col_pattern(position = position_dodge(width = 0.7),width = 0.45,color = "black",linewidth = 0.8,
+                   pattern_fill = "black",pattern_colour = "black",pattern_alpha = 0.25,pattern_density = 0.15,pattern_spacing = 0.06) +
+  geom_errorbar(aes(ymin = asymp.LCL,ymax = asymp.UCL),width = 0.10,linewidth = 0.8,position = position_dodge(width = 0.7)) +
+  scale_fill_manual(values = c("Self-harm" = "blue","Aggression" = "red")) +
+  scale_pattern_manual(values = c("Self-harm" = "none","Aggression" = "stripe")) +
+  labs(x = "Run",y = "Probability of Aggression",fill = "Actor condition",pattern = "Actor condition") +
+  theme_prism(base_size = 16) +theme(axis.title = element_text(size = 17,face = "bold"),
+                                     axis.text = element_text(size = 15,color = "black"),
+                                     legend.position = "top",legend.title = element_text(size = 15,face = "bold"),
+                                     legend.text = element_text(size = 14),
+                                     axis.line = element_line(linewidth = 0.8),panel.border = element_rect(fill = NA,linewidth = 0.8),plot.margin = margin(15, 15, 15, 15)) +
+  annotate("segment",x = 1.18,xend = 2.17,y = 0.78,yend = 0.78,linewidth = 0.6) +
+  annotate("segment",x = 1.18,xend = 1.18,y = 0.78,yend = 0.75,linewidth = 0.6) +
+  annotate("segment",x = 2.17,xend = 2.17,y = 0.78,yend = 0.75,linewidth = 0.6) +
+  annotate("text",x = 1.67,y = 0.79,label = "***",size = 6) +
+  annotate("segment",x = 1.83,xend = 2.17,y = 0.90,yend = 0.90,linewidth = 0.6) +
+  annotate("segment",x = 1.83,xend = 1.83,y = 0.90,yend = 0.87,linewidth = 0.6) +
+  annotate("segment",x = 2.17,xend = 2.17,y = 0.90,yend = 0.87,linewidth = 0.6) +
+  annotate("text",x = 2.00,y = 0.91,label = "**",size = 6)
 plot(C)
 
 # Blank plot
@@ -284,29 +331,18 @@ D <- ggplot() + theme_void() + theme(panel.background = element_rect(fill = "whi
                                      plot.background = element_rect(fill = "white", color = NA),
                                      plot.margin = margin(30, 30, 30, 30))
 
-# Add margins
-A <- A + theme(plot.margin = margin(30, 30, 30, 30))  
-B <- B + theme(plot.margin = margin(30, 30, 30, 30))  
-C <- C + theme(plot.margin = margin(30, 30, 30, 30))  
-D <- D + theme(plot.margin = margin(30, 30, 30, 30)) 
+A <- A + theme(plot.margin = margin(10, 30, 10, 10))
+B <- B + theme(plot.margin = margin(10, 10, 10, 30))
+C <- C + theme(plot.margin = margin(10, 30, 10, 10))
+D <- D + theme(plot.margin = margin(10, 10, 10, 30))
 
-# Combine plots
-combined_plot <- ggarrange(A, B, C, D, ncol = 2, nrow = 2, labels = c("A)", "B)", "C)", ""), 
-                           align = "hv", legend = "top",  
-                           widths = c(1.5, 1.5), heights = c(1.5, 1.5))
+combined_plot <- ggarrange(A, B, C, D,ncol = 2,nrow = 2,labels = c("a)", "b)", "c)", ""),
+                           align = "hv",legend = "top",widths = c(1, 1),heights = c(1, 1),font.label = list(size = 24))
 
-combined_plot <- combined_plot + theme(plot.margin = margin(20, 20, 20, 20), 
-                                       plot.title = element_text(size = 20, face = "bold"),
-                                       axis.title = element_text(size = 16), 
-                                       axis.text = element_text(size = 14),
-                                       legend.title = element_text(size = 14),
-                                       legend.text = element_text(size = 12),
-                                       strip.text = element_text(size = 25, face = "bold"), 
-                                       panel.grid = element_blank(),
-                                       panel.border = element_blank())
+combined_plot <- combined_plot + theme(plot.margin = margin(30, 30, 30, 30))
+plot(combined_plot)
 
-ggsave("combined_plot.png", combined_plot, width = 16, height = 14, dpi = 300)
-
+ggsave("combined_plot1.tiff",plot = combined_plot,width = 18, height = 14, units = "in", dpi = 300, device = "tiff")
 
 #plot interaction between Sensitivity to Punishment and Partner
 ef2 <- effect(term = "Partner_predictor*SP.z", apim_quest2, multiline = TRUE)
@@ -336,18 +372,18 @@ plot(Figure3)
 ef1 <- effect("SQ.z", apim_quest2, KR=T)
 y <- as.data.frame(ef1)
 g <- ggplot(y, aes(SQ.z, fit)) + geom_line(size = 1.2, aes(color = "blue4")) + geom_ribbon(aes(ymin=fit-se, ymax=fit+se), fill = "blue4", alpha = 0.3)
-g1 <- g + theme_prism() + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
+g1 <- g + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
                 axis.title=element_text(size=16,face="bold")) + theme(plot.title = element_text(size=20, face = "bold", hjust = 0.5))
-A1 <- g1 + labs(x="Selfishness (SQ z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of selfishness (SQ) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
+A1 <- g1 + theme_prism() + labs(x="Selfishness (SQ z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of selfishness (SQ) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
 plot(A1)
 
 #plot effect of SR.z (real)
 ef1 <- effect("SR.z", apim_quest2, KR=T)
 y <- as.data.frame(ef1)
 g <- ggplot(y, aes(SR.z, fit)) + geom_line(size = 1.2, aes(color = "blue4")) + geom_ribbon(aes(ymin=fit-se, ymax=fit+se), fill = "blue4", alpha = 0.3)
-g1 <- g + theme_prism() + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
+g1 <- g + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
                 axis.title=element_text(size=16,face="bold")) + theme(plot.title = element_text(size=20, face = "bold", hjust = 0.5))
-B1<- g1 + labs(x="Sensitivity to Reward (SR z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of sensitivity to reward (SR) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
+B1<- g1 + theme_prism() + labs(x="Sensitivity to Reward (SR z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of sensitivity to reward (SR) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
 plot(B1)
 
 C1 <- ggplot() + theme_void() + theme(panel.background = element_rect(fill = "white", color = NA),
@@ -356,40 +392,40 @@ C1 <- ggplot() + theme_void() + theme(panel.background = element_rect(fill = "wh
 
 ggsave("Figure3.tiff", Figure3, width = 10, height = 8, dpi = 300)
 
-#plot effect of BPAQ,z (sim)
+#plot effect of BPAQ.z (sim)
 ef1 <- effect("BPAQ.z", apim_quest1, KR=T)
 y <- as.data.frame(ef1)
 g <- ggplot(y, aes(BPAQ.z, fit)) + geom_line(size = 1.2, aes(color = "blue4")) + geom_ribbon(aes(ymin=fit-se, ymax=fit+se), fill = "blue4", alpha = 0.3)
-g1 <- g +  theme_prism() + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
+g1 <- g + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
                                  axis.title=element_text(size=16,face="bold")) + theme(plot.title = element_text(size=20, face = "bold", hjust = 0.5))
-C2 <- g1 + labs(x="Trait aggression (BPAQ z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of trait aggression (BPAQ) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
+C2 <- g1 +  theme_prism() + labs(x="Trait aggression (BPAQ z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of trait aggression (BPAQ) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
 plot(C2)
 
 #plot effect of SQ.z (sim)
 ef1 <- effect("SQ.z", apim_quest1, KR=T)
 y <- as.data.frame(ef1)
 g <- ggplot(y, aes(SQ.z, fit)) + geom_line(size = 1.2, aes(color = "blue4")) + geom_ribbon(aes(ymin=fit-se, ymax=fit+se), fill = "blue4", alpha = 0.3)
-g1 <- g + theme_prism() + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
+g1 <- g + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
                                 axis.title=element_text(size=16,face="bold")) + theme(plot.title = element_text(size=20, face = "bold", hjust = 0.5))
-A2 <- g1 + labs(x="Selfishness (SQ z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of selfishness (SQ) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
+A2 <- g1 + theme_prism()  + labs(x="Selfishness (SQ z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of selfishness (SQ) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
 plot(A2)
 
 #plot effect of SR.z (sim)
 ef1 <- effect("SR.z", apim_quest1, KR=T)
 y <- as.data.frame(ef1)
 g <- ggplot(y, aes(SR.z, fit)) + geom_line(size = 1.2, aes(color = "blue4")) + geom_ribbon(aes(ymin=fit-se, ymax=fit+se), fill = "blue4", alpha = 0.3)
-g1 <- g + theme_prism() + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
+g1 <- g  + theme(axis.text=element_text(size=14), axis.text.x = element_text(face="bold"),
                                 axis.title=element_text(size=16,face="bold")) + theme(plot.title = element_text(size=20, face = "bold", hjust = 0.5))
-B2<- g1 + labs(x="Sensitivity to Reward (SR z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of sensitivity to reward (SR) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
+B2<- g1 + theme_prism() + labs(x="Sensitivity to Reward (SR z scores)", y="Predicted probability of Aggression") + ggtitle("Effect of sensitivity to reward (SR) on Aggression") + scale_color_manual(values=c("blue4")) + theme(legend.position = "none")
 plot(B2)
 
 # Combine plots
-A1 <- A1 + labs(tag = "A)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
-B1 <- B1 + labs(tag = "C)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
-C1 <- C1 + labs(tag = "E)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
-A2 <- A2 + labs(tag = "B)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
-B2 <- B2 + labs(tag = "D)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
-C2 <- C2 + labs(tag = "F)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
+A1 <- A1 + labs(tag = "a)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
+B1 <- B1 + labs(tag = "c)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
+C1 <- C1 + labs(tag = "") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
+A2 <- A2 + labs(tag = "b)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
+B2 <- B2 + labs(tag = "d)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
+C2 <- C2 + labs(tag = "e)") + theme(legend.position = "none", plot.margin = margin(10, 10, 10, 10))
 row1 <- A1 + A2
 row2 <- B1 + B2
 row3 <- C1 + C2
@@ -402,7 +438,6 @@ final_plot <- (row1 / row2 / row3) + plot_layout(guides = "collect") &
                 plot.tag = element_text(face = "bold", size = 14))
 print(final_plot)
 ggsave("final_plot1.png", final_plot, width = 13, height = 12, dpi = 300)
-
 
 #______________________________NEURAL MODELS________________________________________________________________________________________________________________________________________
 
@@ -431,18 +466,15 @@ m_rTPJ <- rlmer(rTPJ_outcome.z ~ actor_rTPJ.z + partner_rTPJ.z + (1|Pair_id),
 tab_model(m_rTPJ, show.se = TRUE, show.stat = "t")
 tab_model(m_rTPJ,show.se = TRUE,show.stat = TRUE,show.p = TRUE,show.ci = FALSE, file = "model_table_rTPJ.doc")
 
-
 m_dmPFC <- rlmer(dmPFC_outcome.z ~ actor_dmPFC.z + partner_dmPFC.z + (1+Trial.z|Pair_id), #real
                  data = hyharm, na.action = na.omit)
 tab_model(m_dmPFC, show.se = TRUE, show.stat = "t")
 tab_model(m_dmPFC,show.se = TRUE,show.stat = TRUE,show.p = TRUE,show.ci = FALSE, file = "model_table_dmPFC.doc")
 
-
 m_dmPFC <- rlmer(dmPFC_outcome.z ~ actor_dmPFC.z + partner_dmPFC.z + (1|Pair_id),  #sim
                  data = hyharm, na.action = na.omit)
 tab_model(m_dmPFC, show.se = TRUE, show.stat = "t")
 tab_model(m_dmPFC,show.se = TRUE,show.stat = TRUE,show.p = TRUE,show.ci = FALSE, file = "model_table_dmPFC.doc")
-
 
 m_PCu<- rlmer(Precuneus_outcome.z ~ actor_Precuneus.z + partner_Precuneus.z + (1|Pair_id),
               data = hyharm, na.action = na.omit)
